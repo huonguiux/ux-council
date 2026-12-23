@@ -1,6 +1,7 @@
 // llm.js — the LlmClient intrinsic: an OpenAI-compatible chat-completions client.
 // Changed by agentic-web. See README.md in this folder for what changed.
 
+import { patientFetch } from "../js/patient-fetch.js";
 import { assertModelForRouter, normalizeModelName } from "./model.js";
 import { ProviderError } from "./provider-error.js";
 import { ProviderHttpError } from "./provider-http-error.js";
@@ -124,7 +125,8 @@ export class LlmClient {
       if (hostOf(this.baseUrl) === "api.anthropic.com") {
         headers["anthropic-dangerous-direct-browser-access"] = "true";
       }
-      const resp = await fetch(`${this.baseUrl}/chat/completions`, {
+      // Changed for UX Council: A busy provider gets up to three more tries, see js/patient-fetch.js.
+      const resp = await patientFetch(`${this.baseUrl}/chat/completions`, {
         method: "POST",
         headers,
         body: JSON.stringify(body),

@@ -134,7 +134,7 @@ export class Page {
     $("#say").textContent = capital(text);
     toast.classList.toggle("shown", Boolean(text));
     $("#undo").hidden = !undo;
-    $("#view").hidden = !(stay && Page.state.verdict);
+    $("#view").hidden = !(undo && stay && Page.state.verdict);
     $("#undo").onclick = () => Page.undo(undo);
     const leave = () => { Page.timer = setTimeout(() => (toast.matches(":hover, :focus-within") ? leave() : Page.say("")), 8000); };
     if (text && !stay) leave();
@@ -305,6 +305,7 @@ export class Page {
     document.addEventListener("click", (e) => {
       if (e.target.id === "ns-send" && !$("#ns-input").value.trim()) Page.say("Type a question first, or press Ask the council above.");
     }, true);
+    addEventListener("council-provider-busy", () => Page.say("The AI provider is busy. Trying again by itself.", { stay: true }));
     Page.restore();
     Page.render();
   }

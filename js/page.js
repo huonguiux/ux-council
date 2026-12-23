@@ -267,7 +267,13 @@ export class Page {
     for (const b of document.querySelectorAll("[data-ask]")) b.onclick = () => {
       const input = $("#ns-input");
       $("#assistant").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-      if (input) { input.value = PROMPTS[b.dataset.ask]; input.focus({ preventScroll: true }); Page.say("Your question is ready in the chat. Press Send."); }
+      if (!input) return Page.say("The council could not load. Reload the page to try again.");
+      input.value = PROMPTS[b.dataset.ask];
+      input.focus({ preventScroll: true });
+      // With a key in place, one press asks. Without one, the question waits in the box.
+      const send = $("#ns-send");
+      if ($('[data-ns-slot="header"]').textContent.includes("API key required")) Page.say("Connect an AI provider first. Your question is waiting in the chat.");
+      else if (send && !send.disabled) send.click();
     };
     Page.render();
   }

@@ -1,0 +1,84 @@
+{
+  "brand": "UX Council",
+  "networks": [
+    {
+      "name": "ux_council",
+      "front_man": "council_chair",
+      "hocon": "./ux_council.network.json",
+      "description": "Three judges argue about your screen, each from its own UX laws, then settle on one decision you can explain.",
+      "tags": [
+        "ux",
+        "design-critique"
+      ],
+      "sample_queries": [
+        "Group the items on my board and tell me what the judges disagree about.",
+        "Which version fits my goal better, A or B?",
+        "My developer just said \"I don't like it\". What should I ask back?",
+        "Can you redraw my screen from a screenshot?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. Other sites may call this council."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "ux_council",
+    "front_man": "council_chair",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#3c0ac3"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "ux_council",
+        "front_man": "council_chair",
+        "aliases": [
+          "ux_council",
+          "council_chair"
+        ],
+        "url": "ux_council"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_workspace",
+      "find_laws",
+      "check_groups",
+      "measure_screens",
+      "set_items",
+      "set_groups",
+      "set_screens",
+      "set_questions",
+      "show_verdict"
+    ]
+  }
+}

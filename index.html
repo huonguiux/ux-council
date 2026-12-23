@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UX Council: A second opinion on your screen</title>
+<meta name="description" content="Three AI judges argue about your screen, each from its own UX laws, then settle on one decision you can explain.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="assistant.css">
+<script type="module" src="js/page.js"></script>
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./">UX Council</a>
+  <p id="say" role="status"></p>
+  <button id="undo" class="quiet" disabled>Undo</button>
+</header>
+<main>
+  <h1>Nobody to ask about your design? Ask three judges.</h1>
+  <p class="lead">Each judge argues from its own UX laws. You get one decision, the reasons, and what they disagreed about.</p>
+
+  <p class="example"><label for="example">Made-up example</label> <select id="example"><option value="" disabled>Your own content</option></select></p>
+
+  <div class="tabs" role="tablist" aria-label="What are you stuck on?">
+    <button role="tab" id="tab-group" data-room="group" aria-controls="room-group">How should I group all this?</button>
+    <button role="tab" id="tab-compare" data-room="compare" aria-controls="room-compare">Which version is better?</button>
+    <button role="tab" id="tab-feedback" data-room="feedback" aria-controls="room-feedback">They just said “I don’t like it”</button>
+  </div>
+
+  <section id="room-group" class="room" role="tabpanel" aria-labelledby="tab-group">
+    <div class="goal">
+      <label for="group-goal">What should this screen help someone do?</label>
+      <input id="group-goal" maxlength="200">
+      <button class="main" data-ask="group">Ask the council</button>
+    </div>
+    <details id="own-items">
+      <summary>Use my own content</summary>
+      <form id="items-form">
+        <label for="items">Everything the screen has to show, one item per line</label>
+        <textarea id="items" rows="7" required></textarea>
+        <button class="quiet">Put these on the board</button>
+      </form>
+    </details>
+    <div id="board"></div>
+    <h2>Worth checking</h2>
+    <ul id="group-notes" class="notes"></ul>
+  </section>
+
+  <section id="room-compare" class="room" role="tabpanel" aria-labelledby="tab-compare" hidden>
+    <div class="goal">
+      <label for="compare-goal">What does “better” mean here?</label>
+      <input id="compare-goal" maxlength="200">
+      <button class="main" data-ask="compare">Ask the council</button>
+    </div>
+    <div class="screens"><div id="screen-a" class="screen"></div><div id="screen-b" class="screen"></div></div>
+    <h2>What the numbers say</h2>
+    <p>Each row shows which version is ahead on that point only. The council weighs them against your goal.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Measurements">
+      <table><thead><tr><th scope="col">Measure</th><th scope="col">Version A</th><th scope="col">Version B</th><th scope="col">Based on</th></tr></thead><tbody id="measures"></tbody></table>
+    </div>
+  </section>
+
+  <section id="room-feedback" class="room" role="tabpanel" aria-labelledby="tab-feedback" hidden>
+    <div class="twocol">
+      <div>
+        <label for="comment">What did they say?</label>
+        <input id="comment" maxlength="200">
+        <label for="topic">What were they looking at?</label>
+        <select id="topic"></select>
+        <h2>Ask them this</h2>
+        <ol id="questions" class="notes"></ol>
+        <button class="main" data-ask="feedback">Fit these to my screen</button>
+      </div>
+      <div>
+        <label for="reply">A reply you can send</label>
+        <textarea id="reply" rows="9" readonly></textarea>
+        <button id="copy" class="quiet">Copy reply</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="verdict" class="verdict" aria-label="Latest verdict" hidden></section>
+
+  <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+    <h2 id="assistant-heading">Talk to the council</h2>
+    <p>Ask in any language. The judges can move things on your board, and you can undo any change.</p>
+    <p class="assistant-note">The checks above need no AI. The council runs in your browser on your own AI key: Your messages and this page’s content go to the provider you pick below. Leave out anything confidential.</p>
+    <p id="assistant-status" role="status">Connecting the council… If this message stays, it could not load. You can still use the page.</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div data-ns-slot="settings"></div>
+      <div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>UX laws are summarised in our own words, with a link to each source in the verdict. The examples are made up.</p>
+</footer>
+</body>
+</html>

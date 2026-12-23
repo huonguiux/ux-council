@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "ux_council",
+      "front_man": "council_chair",
+      "aliases": [
+        "ux_council",
+        "council_chair"
+      ],
+      "url": "ux_council"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "ux_council"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

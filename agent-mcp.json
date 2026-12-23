@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "ux_council",
+  "front_man": "council_chair",
+  "available": false,
+  "reason": "This is a static bundle; a public MCP facade requires an application host."
+}

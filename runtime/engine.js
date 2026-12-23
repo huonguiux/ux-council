@@ -608,7 +608,8 @@ export class Engine {
       maxCallsPerPeer: 1,
       agentCalls: 0,
       maxAgentCalls: 24,
-      deadline: Date.now() + 90_000,
+      // Changed for UX Council: 180 seconds instead of 90, so three judges can finish on a slow free model.
+      deadline: Date.now() + 180_000,
     };
     // The message's model calls, here and in partner networks, stop at its deadline.
     composition.clock = new DeadlineClock(composition);

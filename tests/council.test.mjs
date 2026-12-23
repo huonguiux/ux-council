@@ -19,3 +19,8 @@ test("every question cites a real law", () => { for (const t of Object.values(TO
 import { EXAMPLES } from "../js/examples.js";
 test("every example is valid, and its sketch matches its numbers", () => { for (const x of Object.values(EXAMPLES)) { assert.ok(Council.checkGroups(x.group.groups).ok); assert.ok(Council.measureScreens(x.compare.a, x.compare.b).ok); for (const k of ["a", "b"]) { const n = x.compare[k], w = x.compare.sketch[k]; assert.equal(w.buttons.length, n.mainButtons); assert.ok(w.fields.length >= Math.ceil(n.fields / n.steps)); assert.equal(w.links.length + (w.options?.length || 0), Math.min(12, n.choices - n.mainButtons)); } } });
 test("a colon is followed by a capital", () => { assert.equal(capital("Order: dish, tỉ lệ 4.5:1, kết luận: đổi màu"), "Order: Dish, tỉ lệ 4.5:1, kết luận: Đổi màu"); });
+import { readFileSync } from "node:fs";
+test("each judge's instructions carry its laws word for word", () => {
+  const { tools } = JSON.parse(readFileSync(new URL("../ux_council.network.json", import.meta.url)));
+  for (const l of LAWS) { const text = tools.find((a) => a.name === `${l.judge}_judge`).instructions; assert.ok(text.includes(`${l.id} (${l.name}): ${l.says} Use: ${l.use} Limit: ${l.limit}`), l.id); }
+});

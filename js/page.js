@@ -134,6 +134,7 @@ export class Page {
     $("#say").textContent = capital(text);
     toast.classList.toggle("shown", Boolean(text));
     $("#undo").hidden = !undo;
+    $("#view").hidden = !(stay && Page.state.verdict);
     $("#undo").onclick = () => Page.undo(undo);
     const leave = () => { Page.timer = setTimeout(() => (toast.matches(":hover, :focus-within") ? leave() : Page.say("")), 8000); };
     if (text && !stay) leave();
@@ -270,6 +271,7 @@ export class Page {
     $("#topic").append(...Object.entries(TOPICS).map(([value, t]) => el("option", { value, textContent: t.label })));
     $("#example").append(...Object.entries(EXAMPLES).map(([value, x]) => el("option", { value, textContent: x.title })));
     $("#example").onchange = (e) => Page.loadExample(e.target.value);
+    $("#view").onclick = () => $("#verdict").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     $("#dismiss").onclick = () => Page.say("");
     $("#items-form").onsubmit = (e) => {
       e.preventDefault();

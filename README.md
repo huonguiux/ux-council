@@ -8,7 +8,7 @@ An entry for the Open Agentic Web Challenge. It runs in the browser, on the visi
 - `js/page.js`: The page
 - `ux_council.hocon`: The agent network, built into `ux_council.network.json`
 - `site-actions.js`, `bridge/`: What the agents, and other sites' agents, can call
-- `runtime/`: The browser runtime from the challenge's starter kit, unchanged (see `runtime/LICENSE.txt`)
+- `runtime/`: The browser runtime from the challenge's starter kit (Apache 2.0). One change: Each message gets 180 seconds instead of 90, in `engine.js` and `runner.js`
 - `fonts/`: Be Vietnam Pro, under the SIL Open Font License
 
 Run the tests with `node --test "tests/*.test.mjs"`.

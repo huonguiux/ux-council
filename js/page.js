@@ -273,8 +273,15 @@ export class Page {
       // With a key in place, one press asks. Without one, the question waits in the box.
       const send = $("#ns-send");
       if ($('[data-ns-slot="header"]').textContent.includes("API key required")) Page.say("Connect an AI provider first. Your question is waiting in the chat.");
-      else if (send && !send.disabled) send.click();
+      else if (send && !send.disabled) {
+        send.click();
+        Page.say("Asking the council. This can take a few minutes.");
+      }
     };
+    // The chat ignores an empty question without a word, so say what to do.
+    document.addEventListener("click", (e) => {
+      if (e.target.id === "ns-send" && !$("#ns-input").value.trim()) Page.say("Type a question first, or press Ask the council above.");
+    }, true);
     Page.render();
   }
 }

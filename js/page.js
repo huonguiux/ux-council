@@ -32,24 +32,33 @@ export class Page {
     return { openRoom: s.room, isExample: Boolean(s.example), exampleProduct: s.example ? EXAMPLES[s.example].title : null, group: { ...s.group, check: Council.checkGroups(s.group.groups) }, compare: { goal: s.compare.goal, ...Council.measureScreens(s.compare.a, s.compare.b) }, feedback: { ...s.feedback, topicLabel: TOPICS[s.feedback.topic].label }, latestVerdict: s.verdict };
   }
 
-  static change(room, fn) {
+  /**
+   * Make one change that can be undone. `note` tells the visitor what changed. Changes the
+   * council makes in a row share one message, and its Undo takes all of them back.
+   */
+  static change(room, fn, note = "", byCouncil = false) {
     Page.history.push(copy(Page.state));
     if (Page.history.length > 40) Page.history.shift();
     fn(Page.state);
     if (room) Page.state.room = room;
     Page.render();
+    const row = byCouncil && Page.councilRow ? Page.councilRow : { steps: 0, notes: [] };
+    row.steps += 1;
+    row.notes.push(note);
+    Page.councilRow = byCouncil ? row : null;
+    Page.say(row.notes.join(" "), { undo: row.steps, stay: byCouncil });
   }
 
-  static undo() {
-    if (!Page.history.length) return;
-    Page.state = Page.history.pop();
+  static undo(steps) {
+    for (let n = 0; n < steps && Page.history.length; n++) Page.state = Page.history.pop();
+    Page.councilRow = null;
     Page.render();
-    Page.say("Last change undone.");
+    Page.say("Undone.");
+    $("[role=tab][aria-selected=true]").focus();
   }
 
   static loadExample(id) {
-    Page.change(null, () => { Page.state = fresh(id, Page.state.room); });
-    Page.say(`Showing the made-up ${EXAMPLES[id].title.toLowerCase()}.`);
+    Page.change(null, () => { Page.state = fresh(id, Page.state.room); }, `Now showing the ${EXAMPLES[id].title.toLowerCase()}.`);
   }
 
   static setGroups({ groups, goal }) {
@@ -60,38 +69,35 @@ export class Page {
     const before = key(Page.state.group.groups), after = key(read.groups);
     const missing = before.filter((i) => !after.includes(i)), extra = after.filter((i) => !before.includes(i));
     if (missing.length || extra.length) return { ok: false, reason: `The board must keep the same items.${missing.length ? ` Missing: ${missing.join(", ")}.` : ""}${extra.length ? ` Not on the board: ${extra.join(", ")}.` : ""}` };
-    Page.change("group", (s) => { s.group.groups = read.groups; if (goal) s.group.goal = goal; });
-    Page.say("The council regrouped your board. Undo is in the top bar.");
+    Page.change("group", (s) => { s.group.groups = read.groups; if (goal) s.group.goal = goal; }, "The council regrouped your board.", true);
     return { ok: true, ...Council.checkGroups(read.groups) };
   }
 
-  static setItems({ items, goal }) {
+  static setItems({ items, goal }, byCouncil = true) {
     const read = Council.readGroups([{ name: "", items }]);
     if (!read.ok) return read;
-    Page.change("group", (s) => { s.group.groups = read.groups; s.example = null; if (goal) s.group.goal = goal; });
+    Page.change("group", (s) => { s.group.groups = read.groups; s.example = null; if (goal) s.group.goal = goal; }, byCouncil ? "The council put your items on the board." : "Your items are on the board.", byCouncil);
     return { ok: true, itemCount: read.groups[0].items.length };
   }
 
   static setScreens({ a, b, goal }) {
     const m = Council.measureScreens(a, b);
     if (!m.ok) return m;
-    Page.change("compare", (s) => { s.compare.a = m.a; s.compare.b = m.b; s.compare.sketch = null; s.example = null; if (goal) s.compare.goal = goal; });
+    Page.change("compare", (s) => { s.compare.a = m.a; s.compare.b = m.b; s.compare.sketch = null; s.example = null; if (goal) s.compare.goal = goal; }, "The council filled in both versions.", true);
     return m;
   }
 
   static setQuestions({ comment, questions }) {
     const read = Council.readQuestions(questions);
     if (!read.ok) return read;
-    Page.change("feedback", (s) => { s.feedback.questions = read.questions; if (comment) s.feedback.comment = comment; });
-    Page.say("The council wrote new questions. Undo is in the top bar.");
+    Page.change("feedback", (s) => { s.feedback.questions = read.questions; if (comment) s.feedback.comment = comment; }, "The council wrote new questions.", true);
     return { ok: true, reply: Page.replyText() };
   }
 
   static showVerdict(input) {
     const read = Council.readVerdict(input);
     if (!read.ok) return read;
-    Page.change(null, (s) => { s.verdict = read.verdict; });
-    Page.say("The council has a verdict.");
+    Page.change(null, (s) => { s.verdict = read.verdict; }, "The council has a verdict.", true);
     return { ok: true, shown: true };
   }
 
@@ -101,7 +107,17 @@ export class Page {
 
   // ---- Drawing ----
 
-  static say(text) { $("#say").textContent = capital(text); }
+  /** Show a short message at the bottom. It leaves by itself unless `stay` is set. */
+  static say(text, { undo = 0, stay = false } = {}) {
+    const toast = $("#toast");
+    clearTimeout(Page.timer);
+    $("#say").textContent = capital(text);
+    toast.classList.toggle("shown", Boolean(text));
+    $("#undo").hidden = !undo;
+    $("#undo").onclick = () => Page.undo(undo);
+    const leave = () => { Page.timer = setTimeout(() => (toast.matches(":hover, :focus-within") ? leave() : Page.say("")), 8000); };
+    if (text && !stay) leave();
+  }
 
   static render() {
     const s = Page.state;
@@ -111,7 +127,6 @@ export class Page {
       tab.tabIndex = on ? 0 : -1;
       $(`#room-${tab.dataset.room}`).hidden = !on;
     }
-    $("#undo").disabled = !Page.history.length;
     $("#example").value = s.example || "";
     Page.drawGroup(s.group);
     Page.drawCompare(s.compare);
@@ -134,7 +149,7 @@ export class Page {
           if (move.value === "new") s.group.groups.push({ name: "", items: [moved] });
           else s.group.groups[+move.value].items.push(moved);
           s.group.groups = s.group.groups.filter((x) => x.items.length);
-        });
+        }, `Moved “${item}” to ${move.value === "new" ? "a new group" : `“${label(groups[+move.value], +move.value)}”`}.`);
         return el("li", {}, el("span", { textContent: item }), move);
       }));
       return el("section", { className: "pile" }, name, list);
@@ -156,7 +171,7 @@ export class Page {
         const next = { ...Page.state.compare[key], [field]: value };
         const read = Council.readScreen(next, `Version ${key.toUpperCase()}`);
         if (!read.ok) { Page.say(read.reason); return Page.render(); }
-        Page.change("compare", (s) => { s.compare[key] = read.screen; });
+        Page.change("compare", (s) => { s.compare[key] = read.screen; }, `Version ${key.toUpperCase()} updated.`);
       };
       const input = (field, text, type) => {
         const i = el("input", { type, value: screen[field] });
@@ -234,17 +249,17 @@ export class Page {
     $("#topic").append(...Object.entries(TOPICS).map(([value, t]) => el("option", { value, textContent: t.label })));
     $("#example").append(...Object.entries(EXAMPLES).map(([value, x]) => el("option", { value, textContent: x.title })));
     $("#example").onchange = (e) => Page.loadExample(e.target.value);
-    $("#undo").onclick = Page.undo;
+    $("#dismiss").onclick = () => Page.say("");
     $("#items-form").onsubmit = (e) => {
       e.preventDefault();
-      const r = Page.setItems({ items: $("#items").value.split("\n") });
-      Page.say(r.ok ? `${r.itemCount} items are on the board.` : r.reason);
+      const r = Page.setItems({ items: $("#items").value.split("\n") }, false);
       if (r.ok) $("#own-items").open = false;
+      else Page.say(r.reason);
     };
     $("#group-goal").onchange = (e) => Page.change("group", (s) => { s.group.goal = e.target.value.trim(); });
     $("#compare-goal").onchange = (e) => Page.change("compare", (s) => { s.compare.goal = e.target.value.trim(); });
     $("#comment").onchange = (e) => Page.change("feedback", (s) => { s.feedback.comment = e.target.value.trim(); });
-    $("#topic").onchange = (e) => Page.change("feedback", (s) => { s.feedback.topic = e.target.value; s.feedback.questions = Council.feedbackQuestions(e.target.value); });
+    $("#topic").onchange = (e) => Page.change("feedback", (s) => { s.feedback.topic = e.target.value; s.feedback.questions = Council.feedbackQuestions(e.target.value); }, "Questions replaced.");
     $("#copy").onclick = async () => {
       try { await navigator.clipboard.writeText($("#reply").value); Page.say("Reply copied."); }
       catch { $("#reply").select(); Page.say("Copying was blocked. The reply is selected, so you can copy it yourself."); }

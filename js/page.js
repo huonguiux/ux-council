@@ -23,6 +23,26 @@ const PROMPTS = {
 
 export class Page {
   static state = fresh("food", "group");
+  static KEY = "ux-council-work";
+
+  /** Keep the work in this tab, so a reload loses nothing. */
+  static keep() {
+    try { sessionStorage.setItem(Page.KEY, JSON.stringify(Page.state)); } catch { /* The page works without it. */ }
+  }
+
+  /** Open a link such as #clinic-compare, or else the work this tab had before a reload. */
+  static restore() {
+    const [example, room] = location.hash.slice(1).split("-");
+    if (Object.hasOwn(EXAMPLES, example) && Object.hasOwn(PROMPTS, room)) {
+      history.replaceState(null, "", location.pathname + location.search);
+      Page.state = fresh(example, room);
+      return;
+    }
+    try {
+      const s = JSON.parse(sessionStorage.getItem(Page.KEY));
+      if (s && Object.hasOwn(PROMPTS, s.room) && Council.checkGroups(s.group.groups).ok && Council.measureScreens(s.compare.a, s.compare.b).ok && Council.readQuestions(s.feedback.questions).ok && Object.hasOwn(TOPICS, s.feedback.topic)) Page.state = s;
+    } catch { /* Start with the example. */ }
+  }
   static history = [];
 
   // ---- What the agents and the page both call ----
@@ -121,6 +141,7 @@ export class Page {
 
   static render() {
     const s = Page.state;
+    Page.keep();
     for (const tab of document.querySelectorAll("[role=tab]")) {
       const on = tab.dataset.room === s.room;
       tab.setAttribute("aria-selected", on);
@@ -282,6 +303,7 @@ export class Page {
     document.addEventListener("click", (e) => {
       if (e.target.id === "ns-send" && !$("#ns-input").value.trim()) Page.say("Type a question first, or press Ask the council above.");
     }, true);
+    Page.restore();
     Page.render();
   }
 }

@@ -119,9 +119,21 @@ export class Page {
     if (!read.ok) return read;
     // The page adds what it measured itself, so the council cannot overlook it.
     const v = read.verdict;
-    if (v.chosen) v.measured = Council.problems(Page.state.compare[v.chosen.toLowerCase()]);
+    let open = null;
+    if (v.chosen) {
+      const m = Council.measureScreens(Page.state.compare.a, Page.state.compare.b);
+      open = Council.openPoints(m, v.chosen);
+      v.measured = m.problems[v.chosen];
+      v.otherIsAhead = open.otherIsAhead;
+      // A "fix" for something the chosen version already does well is no fix.
+      v.fixes = v.fixes.filter((f) => open.ids.includes(f.about));
+      const sides = v.positions.map((p) => p.favors);
+      v.votes = sides.every(Boolean) ? { A: sides.filter((x) => x === "A").length, B: sides.filter((x) => x === "B").length } : null;
+      if (v.votes && (!v.votes.A || !v.votes.B)) v.disagreement = "";
+    }
+    v.fixes = v.fixes.map((f) => f.change);
     Page.change(null, (s) => { s.verdict = read.verdict; }, "The council has a verdict.", true);
-    return { ok: true, shown: true, alsoShown: v.measured };
+    return { ok: true, shown: true, fixesShown: v.fixes, alsoShown: v.measured, votes: v.votes ?? null };
   }
 
   static replyText() {
@@ -242,6 +254,13 @@ export class Page {
     $("#reply").value = Page.replyText();
   }
 
+  static voteText(v) {
+    const forIt = v.votes[v.chosen];
+    if (forIt === 3) return `All three judges prefer version ${v.chosen}.`;
+    if (forIt === 2) return `Two judges prefer version ${v.chosen}, one does not.`;
+    return `A close call: Only ${forIt ? "one judge prefers" : "the chair prefers"} version ${v.chosen}. Read the reasons before you follow it.`;
+  }
+
   static drawVerdict(v) {
     const box = $("#verdict");
     box.hidden = !v;
@@ -249,13 +268,15 @@ export class Page {
     box.replaceChildren(
       el("p", { className: "asked", textContent: v.question }),
       el("h2", { textContent: v.decision }),
+      ...(v.votes ? [el("p", { className: "votes", textContent: Page.voteText(v) })] : []),
       el("div", { className: "bench" }, ...v.positions.map((p) => {
         const link = el("a", { href: p.source, target: "_blank", rel: "noopener", textContent: p.lawName });
-        return el("article", {}, el("h3", { textContent: JUDGES[p.judge].name }), el("p", { textContent: p.says }), el("p", { className: "basis" }, link, el("br"), `Where it stops: ${p.limit}`));
+        return el("article", {}, el("h3", { textContent: JUDGES[p.judge].name }), p.favors && v.chosen ? el("p", { className: "side", textContent: `Prefers version ${p.favors}` }) : null, el("p", { textContent: p.says }), el("p", { className: "basis" }, link, el("br"), `Where it stops: ${p.limit}`));
       })),
       ...(v.disagreement ? [el("h3", { textContent: "Where they disagreed" }), el("p", { textContent: v.disagreement })] : []),
       ...(v.fixes.length ? [el("h3", { textContent: "Change this first" }), el("ol", {}, ...v.fixes.map((x) => el("li", { textContent: x })))] : []),
       ...(v.measured?.length ? [el("h3", { textContent: `Version ${v.chosen} still has to fix` }), el("ul", {}, ...v.measured.map((x) => el("li", { textContent: x }))), el("p", { className: "basis", textContent: "Measured by this page, not judged by AI." })] : []),
+      ...(v.otherIsAhead?.length ? [el("h3", { textContent: `What version ${v.chosen === "A" ? "B" : "A"} still does better` }), el("ul", {}, ...v.otherIsAhead.map((x) => el("li", { textContent: x })))] : []),
       el("h3", { textContent: "Check it with a real person" }), el("p", { textContent: v.testNext }));
   }
 

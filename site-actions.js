@@ -16,11 +16,11 @@ export function registerActions(actions) {
   add("set_questions", "write", "Replace the questions to send back to someone who gave vague feedback, each tied to a law id from find_laws. Returns the reply text. The visitor can undo it.", object({ comment: text(200, "The vague comment, only if the visitor gave a new one."), questions: { type: "array", minItems: 1, maxItems: 4, items: object({ text: text(240, "One plain question a non-designer can answer."), law: text(40, "Law id.") }) } }, ["questions"]), (a) => Page.setQuestions(a));
   add("show_verdict", "write", "Show the council's verdict on the page. Needs one position from each of the three judges, each citing a law from that judge's own library. The page refuses anything else.", object({
     question: text(200, "What was decided, as a question."),
-    positions: { type: "array", minItems: 3, maxItems: 3, items: object({ judge: { type: "string", enum: Object.keys(JUDGES) }, says: text(320, "The judge's position in one or two sentences, about this screen."), law: text(40, "Law id.") }) },
+    positions: { type: "array", minItems: 3, maxItems: 3, items: object({ favors: { type: "string", enum: ["A", "B", "none"], description: "The version this judge preferred. Use none when no versions are compared." }, judge: { type: "string", enum: Object.keys(JUDGES) }, says: text(320, "The judge's position in one or two sentences, about this screen."), law: text(40, "Law id.") }) },
     disagreement: text(320, "What the judges really disagreed about. Leave it out if they agreed."),
     decision: text(320, "The decision for the visitor's goal, in one sentence."),
     chosen: { type: "string", enum: ["A", "B"], description: "The version you chose. Always give it when choosing between A and B. Leave it out otherwise." },
-    fixes: { type: "array", maxItems: 4, items: text(200, "One change to make, most useful first.") },
+    fixes: { type: "array", maxItems: 4, description: "Changes to make, most useful first. Empty when nothing needs fixing.", items: object({ about: { type: "string", enum: ["choices", "fields", "steps", "main_buttons", "button_height", "contrast", "grouping"], description: "What the change improves. When choosing between versions, name a measure on which the chosen version has a problem or is behind: The page drops any other fix." }, change: text(200, "What to change, starting with a verb. Never keep, ensure or maintain.") }) },
     testNext: text(240, "One quick check with a real person that could prove this decision wrong."),
   }, ["question", "positions", "decision", "fixes", "testNext"]), (a) => Page.showVerdict(a));
 }

@@ -133,18 +133,30 @@ export class Council {
     const A = ra.screen, B = rb.screen;
     const low = (x, y) => (x === y ? "same" : x < y ? "A" : "B");
     const rows = [];
-    const row = (measure, va, vb, better, id, note) => rows.push({ measure, a: va, b: vb, better, law: id, lawName: id ? law(id).name : "WCAG 2.2", note });
-    row("Choices competing at once", A.choices, B.choices, low(A.choices, B.choices), "hick", "Fewer is usually quicker to decide between.");
-    row("Fields to fill in", A.fields, B.fields, low(A.fields, B.fields), "tesler", "Fewer is less work, if nothing needed is lost.");
-    row("Steps to finish", A.steps, B.steps, low(A.steps, B.steps), "tesler", "More steps can still feel easier if each one is simple.");
+    const row = (key, measure, va, vb, better, id, note) => rows.push({ id: key, measure, a: va, b: vb, better, law: id, lawName: id ? law(id).name : "WCAG 2.2", note });
+    row("choices", "Choices competing at once", A.choices, B.choices, low(A.choices, B.choices), "hick", "Fewer is usually quicker to decide between.");
+    row("fields", "Fields to fill in", A.fields, B.fields, low(A.fields, B.fields), "tesler", "Fewer is less work, if nothing needed is lost.");
+    row("steps", "Steps to finish", A.steps, B.steps, low(A.steps, B.steps), "tesler", "More steps can still feel easier if each one is simple.");
     const main = (n) => Math.abs(n - 1);
-    row("Main buttons", A.mainButtons, B.mainButtons, low(main(A.mainButtons), main(B.mainButtons)), "von-restorff", "One main button is the clearest signal.");
+    row("main_buttons", "Main buttons", A.mainButtons, B.mainButtons, low(main(A.mainButtons), main(B.mainButtons)), "von-restorff", "One main button is the clearest signal.");
     const reach = (h) => (h >= 44 ? 0 : 44 - h);
-    row("Main button height", `${A.buttonHeight}px`, `${B.buttonHeight}px`, low(reach(A.buttonHeight), reach(B.buttonHeight)), "fitts", "44px or more is a comfortable touch target. Under 24px risks failing WCAG 2.5.8.");
+    row("button_height", "Main button height", `${A.buttonHeight}px`, `${B.buttonHeight}px`, low(reach(A.buttonHeight), reach(B.buttonHeight)), "fitts", "44px or more is a comfortable touch target. Under 24px risks failing WCAG 2.5.8.");
     const ca = Council.contrast(A.buttonColor, A.buttonTextColor), cb = Council.contrast(B.buttonColor, B.buttonTextColor);
     const gap = (c) => (c >= 4.5 ? 0 : 4.5 - c);
-    row("Button text contrast", `${ca}:1`, `${cb}:1`, low(gap(ca), gap(cb)), null, "Normal-size text needs at least 4.5:1.");
+    row("contrast", "Button text contrast", `${ca}:1`, `${cb}:1`, low(gap(ca), gap(cb)), null, "Normal-size text needs at least 4.5:1.");
     return { ok: true, a: A, b: B, rows, problems: { A: Council.problems(A), B: Council.problems(B) }, caution: "These are measurements, not a verdict. Which one matters most depends on the goal." };
+  }
+
+  /** Where the chosen version can still improve: Its own problems, and what the other one does better. */
+  static openPoints(m, chosen) {
+    const other = chosen === "A" ? "B" : "A";
+    const s = chosen === "A" ? m.a : m.b;
+    const own = [];
+    if (Council.contrast(s.buttonColor, s.buttonTextColor) < 4.5) own.push("contrast");
+    if (s.buttonHeight < 44) own.push("button_height");
+    if (s.mainButtons !== 1) own.push("main_buttons");
+    const behind = m.rows.filter((r) => r.better === other);
+    return { ids: [...new Set([...own, ...behind.map((r) => r.id)])], otherIsAhead: behind.filter((r) => !own.includes(r.id)).map((r) => `${r.measure}: ${other === "A" ? r.a : r.b} against ${chosen === "A" ? r.a : r.b}`) };
   }
 
   static feedbackQuestions(topic) {
@@ -174,9 +186,9 @@ export class Council {
       if (l.judge !== key) return { ok: false, reason: `${l.name} belongs to the ${JUDGES[l.judge].name}, not the ${JUDGES[key].name}.` };
       const says = written(mine[0].says, 320);
       if (!says) return { ok: false, reason: `The ${JUDGES[key].name} has not said anything.` };
-      positions.push({ judge: key, says, law: l.id, lawName: l.name, limit: l.limit, source: l.source });
+      positions.push({ judge: key, favors: ["A", "B"].includes(mine[0].favors) ? mine[0].favors : null, says, law: l.id, lawName: l.name, limit: l.limit, source: l.source });
     }
-    const v = { question: written(input.question, 200), positions, disagreement: written(input.disagreement, 320), decision: written(input.decision, 320), fixes: (input.fixes || []).map((f) => written(f, 200)).filter(Boolean).slice(0, 4), testNext: written(input.testNext, 240), chosen: ["A", "B"].includes(input.chosen) ? input.chosen : null, measured: [] };
+    const v = { question: written(input.question, 200), positions, disagreement: written(input.disagreement, 320), decision: written(input.decision, 320), fixes: (input.fixes || []).map((f) => ({ about: f?.about, change: written(typeof f === "string" ? f : f?.change, 200) })).filter((f) => f.change).slice(0, 4), testNext: written(input.testNext, 240), chosen: ["A", "B"].includes(input.chosen) ? input.chosen : null, measured: [] };
     for (const key of ["question", "decision", "testNext"]) if (!v[key]) return { ok: false, reason: `The verdict is missing "${key}".` };
     return { ok: true, verdict: v };
   }

@@ -100,6 +100,8 @@ tbody small{display:block;font-weight:400;color:var(--soft)}
 .bench article{padding:18px 20px}
 .bench article+article{border-left:2px solid var(--paper)}
 .bench h3{margin-bottom:6px}
+.verdict .votes{margin:-12px 0 20px;font-weight:600}
+.bench .side{font-size:.875rem;font-weight:600;margin:0 0 6px}
 .basis{font-size:.875rem;color:var(--soft);margin:12px 0 0}
 footer{border-top:1px solid var(--line);padding:20px calc(max(0px,(100% - 1160px)/2) + clamp(16px,4vw,48px)) 40px;color:var(--soft);font-size:.875rem}
 /* Our own arrow, so it sits as far from the edge as the text does. */

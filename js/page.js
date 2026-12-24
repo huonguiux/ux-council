@@ -305,7 +305,7 @@ export class Page {
     document.addEventListener("click", (e) => {
       if (e.target.id === "ns-send" && !$("#ns-input").value.trim()) Page.say("Type a question first, or press Ask the council above.");
     }, true);
-    addEventListener("council-provider-busy", () => Page.say("The AI provider is busy. Trying again by itself.", { stay: true }));
+    addEventListener("council-provider-busy", (e) => Page.say(e.detail, { stay: true }));
     Page.restore();
     Page.render();
   }

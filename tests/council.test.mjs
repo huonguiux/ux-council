@@ -25,15 +25,17 @@ test("each judge's instructions carry its laws word for word", () => {
   for (const l of LAWS) { const text = tools.find((a) => a.name === `${l.judge}_judge`).instructions; assert.ok(text.includes(`${l.id} (${l.name}): ${l.says} Use: ${l.use} Limit: ${l.limit}`), l.id); }
 });
 import { patientFetch } from "../js/patient-fetch.js";
-test("a busy provider is asked again, a used-up day is not", async () => {
-  const real = globalThis.fetch; let calls = 0;
-  try {
-    globalThis.fetch = async () => (++calls < 3 ? new Response("busy", { status: 503 }) : new Response("ok"));
-    assert.equal((await patientFetch("x", {}, [1, 1, 1])).status, 200); assert.equal(calls, 3);
-    calls = 0; globalThis.fetch = async () => (calls++, new Response("free-models-per-day", { status: 429 }));
-    assert.equal((await patientFetch("x", {}, [1, 1, 1])).status, 429); assert.equal(calls, 1);
-    const stop = new AbortController(); globalThis.fetch = async () => new Response("", { status: 503 });
-    setTimeout(() => stop.abort(new Error("late")), 5);
-    await assert.rejects(patientFetch("x", { signal: stop.signal }, [5000]), /late/);
-  } finally { globalThis.fetch = real; }
-});
+const fake = async (replies, run) => {
+  const real = globalThis.fetch, sent = [];
+  globalThis.fetch = (url, o) => { sent.push(o.body && JSON.parse(o.body).model); return replies[Math.min(sent.length, replies.length) - 1](o); };
+  try { await run(sent); } finally { globalThis.fetch = real; }
+};
+const ok = async () => new Response("ok"), busy = async () => new Response("busy", { status: 503 });
+const mute = (o) => new Promise((_, no) => o.signal.addEventListener("abort", () => no(o.signal.reason)));
+const mutedBody = async (o) => new Response(new ReadableStream({ start(c) { o.signal.addEventListener("abort", () => c.error(o.signal.reason)); } }));
+const quick = { waits: [1, 1, 1], silence: 30 };
+test("a busy provider is asked again", () => fake([busy, busy, ok], async (sent) => { const r = await patientFetch("https://a.test/x", { body: '{"model":"m"}' }, quick); assert.equal(await r.text(), "ok"); assert.equal(sent.length, 3); }));
+test("a silent provider is asked again, before or after its headers", () => fake([mute, mutedBody, ok], async (sent) => { assert.equal((await patientFetch("https://a.test/x", { body: '{"model":"m"}' }, quick)).status, 200); assert.equal(sent.length, 3); }));
+test("a used-up day is not asked again", () => fake([async () => new Response("free-models-per-day", { status: 429 })], async (sent) => { assert.equal((await patientFetch("https://a.test/x", { body: "{}" }, quick)).status, 429); assert.equal(sent.length, 1); }));
+test("the message's own time limit stops the waiting", () => fake([busy], async () => { const stop = new AbortController(); setTimeout(() => stop.abort(new Error("late")), 5); await assert.rejects(patientFetch("https://a.test/x", { body: "{}", signal: stop.signal }, { waits: [5000], silence: 30 }), /late/); }));
+test("a busy Google model gives way to its lighter one, and stays there", () => fake([busy, ok, ok], async (sent) => { const g = "https://generativelanguage.googleapis.com/x", o = { body: '{"model":"models/gemini-3.8-flash"}' }; await patientFetch(g, o, quick); await patientFetch(g, o, quick); assert.deepEqual(sent, ["models/gemini-3.8-flash", "models/gemini-3.5-flash-lite", "models/gemini-3.5-flash-lite"]); }));

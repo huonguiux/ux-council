@@ -117,8 +117,11 @@ export class Page {
   static showVerdict(input) {
     const read = Council.readVerdict(input);
     if (!read.ok) return read;
+    // The page adds what it measured itself, so the council cannot overlook it.
+    const v = read.verdict;
+    if (v.chosen) v.measured = Council.problems(Page.state.compare[v.chosen.toLowerCase()]);
     Page.change(null, (s) => { s.verdict = read.verdict; }, "The council has a verdict.", true);
-    return { ok: true, shown: true };
+    return { ok: true, shown: true, alsoShown: v.measured };
   }
 
   static replyText() {
@@ -252,6 +255,7 @@ export class Page {
       })),
       ...(v.disagreement ? [el("h3", { textContent: "Where they disagreed" }), el("p", { textContent: v.disagreement })] : []),
       ...(v.fixes.length ? [el("h3", { textContent: "Change this first" }), el("ol", {}, ...v.fixes.map((x) => el("li", { textContent: x })))] : []),
+      ...(v.measured?.length ? [el("h3", { textContent: `Version ${v.chosen} still has to fix` }), el("ul", {}, ...v.measured.map((x) => el("li", { textContent: x }))), el("p", { className: "basis", textContent: "Measured by this page, not judged by AI." })] : []),
       el("h3", { textContent: "Check it with a real person" }), el("p", { textContent: v.testNext }));
   }
 

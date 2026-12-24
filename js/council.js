@@ -113,6 +113,17 @@ export class Council {
     return { ok: true, screen: s };
   }
 
+  /** What a screen gets wrong by its own numbers, whichever version wins. Most serious first. */
+  static problems(s) {
+    const found = [];
+    const c = Council.contrast(s.buttonColor, s.buttonTextColor);
+    if (c < 4.5) found.push(`The main button's text is hard to read: Its contrast is ${c}:1, and normal-size text needs at least 4.5:1.`);
+    if (s.buttonHeight < 44) found.push(`The main button is ${s.buttonHeight}px high. Make it at least 44px, so it is comfortable to tap.`);
+    if (s.mainButtons > 1) found.push(`${s.mainButtons} buttons compete as the main one. Keep one.`);
+    if (s.mainButtons === 0) found.push("No button stands out as the main one.");
+    return found;
+  }
+
   /** Measure two screens side by side. It never names an overall winner: that depends on the goal. */
   static measureScreens(a, b) {
     const ra = Council.readScreen(a, "Version A");
@@ -133,7 +144,7 @@ export class Council {
     const ca = Council.contrast(A.buttonColor, A.buttonTextColor), cb = Council.contrast(B.buttonColor, B.buttonTextColor);
     const gap = (c) => (c >= 4.5 ? 0 : 4.5 - c);
     row("Button text contrast", `${ca}:1`, `${cb}:1`, low(gap(ca), gap(cb)), null, "Normal-size text needs at least 4.5:1.");
-    return { ok: true, a: A, b: B, rows, caution: "These are measurements, not a verdict. Which one matters most depends on the goal." };
+    return { ok: true, a: A, b: B, rows, problems: { A: Council.problems(A), B: Council.problems(B) }, caution: "These are measurements, not a verdict. Which one matters most depends on the goal." };
   }
 
   static feedbackQuestions(topic) {
@@ -165,7 +176,7 @@ export class Council {
       if (!says) return { ok: false, reason: `The ${JUDGES[key].name} has not said anything.` };
       positions.push({ judge: key, says, law: l.id, lawName: l.name, limit: l.limit, source: l.source });
     }
-    const v = { question: written(input.question, 200), positions, disagreement: written(input.disagreement, 320), decision: written(input.decision, 320), fixes: (input.fixes || []).map((f) => written(f, 200)).filter(Boolean).slice(0, 4), testNext: written(input.testNext, 240) };
+    const v = { question: written(input.question, 200), positions, disagreement: written(input.disagreement, 320), decision: written(input.decision, 320), fixes: (input.fixes || []).map((f) => written(f, 200)).filter(Boolean).slice(0, 4), testNext: written(input.testNext, 240), chosen: ["A", "B"].includes(input.chosen) ? input.chosen : null, measured: [] };
     for (const key of ["question", "decision", "testNext"]) if (!v[key]) return { ok: false, reason: `The verdict is missing "${key}".` };
     return { ok: true, verdict: v };
   }

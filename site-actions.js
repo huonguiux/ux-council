@@ -19,6 +19,7 @@ export function registerActions(actions) {
     positions: { type: "array", minItems: 3, maxItems: 3, items: object({ judge: { type: "string", enum: Object.keys(JUDGES) }, says: text(320, "The judge's position in one or two sentences, about this screen."), law: text(40, "Law id.") }) },
     disagreement: text(320, "What the judges really disagreed about. Leave it out if they agreed."),
     decision: text(320, "The decision for the visitor's goal, in one sentence."),
+    chosen: { type: "string", enum: ["A", "B"], description: "The version you chose. Always give it when choosing between A and B. Leave it out otherwise." },
     fixes: { type: "array", maxItems: 4, items: text(200, "One change to make, most useful first.") },
     testNext: text(240, "One quick check with a real person that could prove this decision wrong."),
   }, ["question", "positions", "decision", "fixes", "testNext"]), (a) => Page.showVerdict(a));

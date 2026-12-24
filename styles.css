@@ -95,7 +95,7 @@ tbody small{display:block;font-weight:400;color:var(--soft)}
 .verdict .asked{color:var(--soft)}
 .verdict h2{font-size:clamp(1.3rem,2.6vw,1.8rem);margin:0 0 24px;letter-spacing:-.015em;max-width:32ch}
 .verdict>h3{margin:22px 0 4px}
-.verdict ol{margin:0;padding-left:22px}
+.verdict ol,.verdict ul{margin:0;padding-left:22px}
 .bench{display:grid;grid-template-columns:repeat(3,1fr);background:var(--wall);border-radius:8px}
 .bench article{padding:18px 20px}
 .bench article+article{border-left:2px solid var(--paper)}
